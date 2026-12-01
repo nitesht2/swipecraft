@@ -25,7 +25,8 @@ if (!apiKey) {
 }
 
 // Reuse the same voices the app uses, so CLI and UI stay in sync.
-// Pick one with: bun run new "topic" --voice builder
+// Pick one with: bun run new "topic" --voice=builder
+// (the "=" form is required; "--voice builder" would add "builder" to the topic)
 const voiceArg = process.argv.find((a) => a.startsWith("--voice="))?.split("=")[1];
 const voice = resolveVoice(voiceArg ?? DEFAULT_VOICE);
 const SYSTEM = slidesSystemPrompt(voice);

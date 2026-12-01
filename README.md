@@ -185,7 +185,7 @@ These are inlined into the client bundle at build time, so keep secrets out of t
 
 ## Brand Voices
 
-AI generation ships three voices, named by register rather than by brand: **Short-form** (punchy, general feed), **Professional** (plain and credible, desk audience), and **Builder** (blunt, receipts-first). Pick one next to the Generate button, or pass `--voice builder` to the CLI generator.
+AI generation ships three voices, named by register rather than by brand: **Short-form** (punchy, general feed), **Professional** (plain and credible, desk audience), and **Builder** (blunt, receipts-first). Pick one next to the Generate button, or pass `--voice=builder` to the CLI generator.
 
 Each carries a shared set of craft rules: banned buzzwords and hedges, banned constructions (negative parallelism, rule of three, rhetorical Q&A, false suspense), and a hard rule against inventing statistics.
 
