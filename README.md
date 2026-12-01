@@ -1,49 +1,79 @@
 # Swipecraft
 
-> A short-form carousel studio for TikTok / Instagram Reels / YouTube Shorts. Platform-safe layout, tabbed in-browser editor, per-slide typography + alignment, AI content generation, carousel library, and one-click ZIP export.
+A self-hosted, in-browser editor for social media image carousels (TikTok, Instagram, Threads, LinkedIn), with optional AI copywriting and one-click PNG, ZIP and PDF export.
 
-Self-hosted, no accounts, no database. Your carousels live in your browser.
-
-![Format](https://img.shields.io/badge/format-9:16%20vertical-E5683C)
-![Stack](https://img.shields.io/badge/stack-Next.js%2015%20%2B%20Bun-black)
+![Stack](https://img.shields.io/badge/stack-Next.js%2015%20%2B%20React%2019-black)
+![Runtime](https://img.shields.io/badge/runtime-Bun-E5683C)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
----
+## Why it exists
 
-## What This Is
+Making a 7-slide carousel by hand in a design tool is slow, and most carousel generators are hosted SaaS that want an account and keep your drafts. Swipecraft runs on your own machine: no accounts, no database. Projects live in your browser's localStorage, and exports render straight from the DOM. AI is optional. Without any API key the editor and every export still work.
 
-**Swipecraft** is a self-hosted carousel editor. It started as a fork of [itchernetski/threads-carousel-claude-skill](https://github.com/itchernetski/threads-carousel-claude-skill) (MIT) and has been substantially extended into its own tool:
+It started as a fork of [itchernetski/threads-carousel-claude-skill](https://github.com/itchernetski/threads-carousel-claude-skill) (MIT) and was extended into a full editor. See [Credits](#credits).
 
-**In-browser editing (no code required)**
-- **Project sidebar** — every carousel is a named project: create, switch, duplicate, rename, delete, mark as posted. Autosaved to localStorage.
-- **Tabbed editor** — Content / Style / Layout tabs instead of a wall of controls
-- **Click-to-edit** — ✎ on any slide opens an edit panel (text / title / highlight / handle) with prev/next nav
-- **Slide management** — add, delete, duplicate, and reorder slides directly in the editor (no fixed 7-slide limit)
-- **AI Generate** — type a topic, get 7 slides; supports OpenRouter (Grok default) or Anthropic, key stays server-side
-- **A/B hook generator** — get 3 distinct hook variants (confession / contrarian / open-loop), click one to apply to slide 1
-- **Per-slide AI images** — in the edit panel, describe an image and it generates + inserts an image slide (OpenAI gpt-image-1)
+## Features
 
-**Insights + publishing**
-- **Analytics tracker** — log views / saves / comments per carousel; the 📊 Stats panel ranks by save rate so you make more of what works
-- **Schedule via Postiz** — render all slides and push to a connected Postiz channel on a schedule (requires a running Postiz + POSTIZ_API_KEY)
+**Editing**
+- Project sidebar: create, rename, duplicate, delete and mark carousels as posted. Autosaved to localStorage.
+- Tabbed editor (Content, Style, Layout) with a per-slide edit panel for text, title, highlight and handle.
+- Add, delete, duplicate and reorder slides. 12 slide types: hook, body, cta, quote, stats, list, checklist, process, comparison, image, emoji, number.
+- Drag a slide's text block to any position on the canvas, or reset it.
+- Per-slide font scale and alignment, plus a global font-size slider (0.5x to 2.0x).
 
-**Layout + platform safety**
-- **Platform-safe defaults** — content stays clear of TikTok/IG/YT UI overlays
-- **Visual safe-zone overlay** — toggle a debug layer showing where platform UI covers content (never bakes into exports)
-- **Drag to position** — grab a slide's text and move it anywhere on the canvas (Canva-style free positioning); ⊕ resets it
-- **Per-slide font scale + alignment** — granular control via overlay on each slide
-- **Global font size slider** — scale all slides together (0.5x ↔ 2.0x)
+**Style and layout**
+- 6 formats: TikTok 9:16, Threads/Instagram 4:5, Instagram square, LinkedIn square, Story 9:16, Wide 16:9.
+- 5 font pairings, 12 surfaces (including Catppuccin Mocha/Latte, Rose Pine and Nord, adapted from their MIT palettes), 11 accent colors, 8 background patterns.
+- Safe-zone overlay showing where TikTok, Instagram Reels and YouTube Shorts UI covers the slide. It is never included in exports.
 
-**Export + brand**
-- **One-click ZIP** — Export ZIP bundles all slides into a single date-stamped download
-- **All Formats export** — one click renders the same carousel at TikTok 9:16 + Instagram 4:5 + Square 1:1, foldered in a single zip
-- **CTA reveal styling** — last slide gets a distinct visual treatment (glow + bordered handle)
-- **Brand config** — single source of truth in `src/brand.ts`, footer renders on every slide
-- **CLI tools** — `bun run new "topic"`, `bun run img <path>`, `bun run pack <name>` for terminal-driven workflows
+**Export**
+- Single slide to PNG, whole carousel to a date-stamped ZIP, or to a PDF.
+- "All Formats" renders the same carousel at 9:16, 4:5 and 1:1 into one ZIP.
 
----
+**AI (optional, needs a key)**
+- Generate 7 slides from a topic through OpenRouter (default model `x-ai/grok-4.3`) or Anthropic (`claude-sonnet-4-6`).
+- A/B hook generator: three hook variants (confession, contrarian, open loop) to swap onto slide 1.
+- Per-slide image generation with OpenAI `gpt-image-1`.
+- Three built-in brand voices (Short-form, Professional, Builder), overridable from a local JSON file.
 
-## Quick Start
+**Workflow**
+- Stats panel: log views, saves and comments per carousel, ranked by save rate.
+- Schedule to social through a local [Postiz](https://postiz.com) install (off by default).
+- A zero-dependency MCP server so an AI assistant can send finished carousels into the app's Import list.
+- Installable as a PWA (web manifest plus service worker). Below 900px the sidebar becomes a drawer.
+- CLI scripts for generating slides, adding images and bundling exports from the terminal.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    UI["Browser editor<br/>CarouselApp.tsx<br/>(projects in localStorage)"] -->|html-to-image, jsPDF, JSZip| OUT["PNG / ZIP / PDF"]
+    UI -->|topic + voice + optional user key| GEN["/api/generate<br/>/api/hooks"]
+    UI -->|prompt| IMG["/api/image"]
+    GEN --> LLM["OpenRouter or Anthropic"]
+    IMG --> OAI["OpenAI Images"]
+    UI -->|rendered PNGs| POST["/api/post<br/>(ENABLE_POSTIZ only)"] --> PZ["postiz CLI"]
+    MCP["mcp/swipecraft-mcp.mjs<br/>(stdio)"] -->|JSON files| INBOX[("~/.swipecraft/inbox")]
+    INBOX --> IN["/api/inbox<br/>(ENABLE_MCP_INBOX only)"] --> UI
+```
+
+API keys are resolved server-side per request: a key the user pasted into the in-app Keys panel wins, then `.env.local`, unless `BYOK_ONLY=1`, which ignores server keys entirely.
+
+## Tech stack
+
+| Layer | Tech |
+|---|---|
+| App | Next.js 15 (App Router), React 19, TypeScript |
+| Styling | Tailwind CSS 4 plus inline styles in the editor |
+| Rendering and export | html-to-image (PNG), jsPDF (PDF), JSZip (ZIP) |
+| AI text | OpenRouter or Anthropic Messages API, plain `fetch` |
+| AI images | OpenAI Images API (`gpt-image-1`) |
+| Runtime | Bun (scripts use Bun; the app also builds and runs under Node) |
+| Extras | Postiz CLI for scheduling, MCP (JSON-RPC over stdio) |
+
+## Quick start
+
+Requires [Bun](https://bun.sh). No keys are needed for the editor or exports.
 
 ```bash
 git clone https://github.com/nitesht2/swipecraft.git
@@ -53,147 +83,60 @@ bun dev --port 3333
 # open http://localhost:3333
 ```
 
-Everything is editable in the browser. To enable the AI features, copy `.env.example` to `.env.local` and fill in what you need:
+Production build:
+
+```bash
+bun run build
+bun run start -p 3333
+```
+
+To turn on AI features, copy the example env file and fill in only what you need, then restart the server:
 
 ```bash
 cp .env.example .env.local
 ```
 
-```bash
-# AI text (pick one; OpenRouter is checked first)
-OPENROUTER_API_KEY=sk-or-...
-# OPENROUTER_MODEL=x-ai/grok-4.3        # optional, this is the default
-# ANTHROPIC_API_KEY=sk-ant-...          # fallback if no OpenRouter key
+You can also skip `.env.local` and paste keys into the **Keys** panel in the app. Those stay in the browser's localStorage and are sent with each AI request, never stored on the server.
 
-# AI images (optional — per-slide image gen)
-OPENAI_API_KEY=sk-...
+### What needs a key
 
-# Scheduling (local only — see the warning below)
-ENABLE_POSTIZ=1
-POSTIZ_API_KEY=...
-```
-
-Restart the dev server after editing `.env.local`. Without keys, the editor and all export features still work; only the AI/schedule buttons need them.
-
-You can also skip `.env.local` entirely and paste keys into the **🔑 Keys** panel in the app. Those live in your browser's localStorage, are sent with each request, and are never stored server-side. A key pasted there always wins over the one in `.env.local`.
-
----
-
-## Hosting It For Other People
-
-Two settings decide whether this is safe to expose. Both matter.
-
-**`BYOK_ONLY=1`** — makes the server ignore its own AI keys completely, so every request must carry the caller's own key from the Keys panel. Without it, a public instance bills every visitor's generations to you.
-
-**Leave `ENABLE_POSTIZ` unset** — `/api/post` publishes to *your* connected social accounts. It is disabled by default and returns 403. Only turn it on for a local instance nobody else can reach. Never set it on a public deployment.
-
-```bash
-# Public deployment
-BYOK_ONLY=1
-# ENABLE_POSTIZ intentionally unset
-```
-
-There is still no per-user rate limiting, so put the deployment behind your host's rate limits or a proxy if you expect real traffic. Note also that BYOK means visitors send their key through your server on the way to the provider, so tell them whose instance they are trusting.
-
-Carousels are stored per browser in localStorage. There are no accounts and no database, so each visitor's projects stay on their own machine.
-
-**Mobile:** the editor is responsive. Below 900px the project sidebar becomes a drawer. The app also ships a web manifest and service worker, so a hosted instance can be installed to a phone home screen and opened offline.
-
----
-
-## Daily Workflow
-
-### Option A: Hand-write the carousel
-
-```bash
-# 1. Edit content
-$EDITOR src/slides.ts
-
-# 2. Preview live at http://localhost:3333
-# 3. Click "Export All" — 7 PNGs download
-
-# 4. Bundle into named folder + zip + reveal in Finder
-bun run pack my-carousel
-# → ~/Downloads/my-carousel/ (7 PNGs)
-# → ~/Downloads/my-carousel.zip
-```
-
-### Option B: AI generator (Claude API)
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-bun run new "5 ChatGPT prompts for taxes"
-# Claude writes 7 slides → src/slides.ts updated
-# Refresh http://localhost:3333
-
-# Then same export + pack as Option A
-bun run pack ai-taxes
-```
-
-### Upload
-
-AirDrop the zip to your phone → unzip → open TikTok mobile app → **+** → **Upload** → **Photos** → select 7 in order → caption + post.
-
----
-
-## Browser Toolbar Controls
-
-Top-level controls (apply to all slides):
-
-| Row | Purpose |
+| Action | Needs |
 |---|---|
-| **Format** | TikTok 9:16, Threads 4:5, Square, LinkedIn, Story, Wide 16:9 |
-| **Mode** | Carousel / Presentation |
-| **Safe Zones** | Toggle TikTok / IG / YT UI overlay debug layer |
-| **Font Size** | Global slider 0.5x ↔ 2.0x + reset |
-| **Font** | Minimal / Editorial / Clean / Mono / Condensed |
-| **Surface** | 12 backgrounds (Dark, White, Light, Paper, Gradient, Pastel, Neon, Ember, plus Mocha, Latte, Rosé Pine and Nord adapted from their MIT palettes) |
-| **Accent** | 11 pop colors |
-| **Background** | None, Blobs, Grid, Lines, Ruled, Noise, Bignumber, Glow |
+| Editing, styling, all exports, Stats panel | Nothing |
+| Generate slides, A/B hooks | `OPENROUTER_API_KEY` or `ANTHROPIC_API_KEY` |
+| Per-slide AI image | `OPENAI_API_KEY` |
+| Schedule | `ENABLE_POSTIZ=1`, `POSTIZ_API_KEY`, the `postiz` CLI and a connected channel |
+| `bun run new` (CLI generator) | `ANTHROPIC_API_KEY` in the shell environment |
 
-### Per-slide overlay (top-right of each slide preview)
+## Configuration
 
-| Button | Action |
+All variables are optional. See [`.env.example`](./.env.example) for comments on each.
+
+| Variable | Purpose |
 |---|---|
-| **−** | Shrink this slide's font |
-| `1.05x` | Current per-slide scale (visible only when modified) |
-| **+** | Grow this slide's font |
-| **↺** | Reset this slide to 1.00x (only appears when modified) |
-| **⬇** | Export this single slide as PNG |
-| **⬅** | Align text left |
-| **⬌** | Align text center (default) |
-| **➡** | Align text right |
+| `OPENROUTER_API_KEY` | AI text via OpenRouter (tried first) |
+| `OPENROUTER_MODEL` | OpenRouter model id, default `x-ai/grok-4.3` |
+| `ANTHROPIC_API_KEY` | AI text via Anthropic (fallback) |
+| `OPENAI_API_KEY` | Per-slide image generation |
+| `BYOK_ONLY` | Ignore server keys; every request must carry the caller's own key |
+| `ENABLE_POSTIZ` | Enables `/api/post`. Local only |
+| `POSTIZ_API_KEY` | Postiz API key |
+| `POSTIZ_BIN` | Path to the `postiz` binary if not on PATH |
+| `ENABLE_MCP_INBOX` | Enables `/api/inbox`. Local only |
+| `SWIPECRAFT_INBOX` | Inbox directory, default `~/.swipecraft/inbox` |
+| `SWIPECRAFT_VOICES` | Path to a JSON file overriding the built-in voices |
+| `NEXT_PUBLIC_BRAND_NAME` | Brand name |
+| `NEXT_PUBLIC_BRAND_HANDLE` | Handle shown in the footer and on CTA slides |
+| `NEXT_PUBLIC_BRAND_TAGLINE` | One-line tagline in the footer |
+| `NEXT_PUBLIC_BRAND_LOGO` | Optional logo path under `public/` |
+| `NEXT_PUBLIC_BRAND_SHOW_FOOTER` | Show the footer, default on |
+| `NEXT_PUBLIC_BRAND_SHOW_PAGE_NUMBERS` | Show page numbers, default off |
 
-Final font size = `global slider × per-slide × (data.fontScale override)`
+`NEXT_PUBLIC_*` values are inlined into the client bundle at build time, so never put secrets in them. Unset brand values fall back to neutral placeholders.
 
----
+### Brand voices
 
-## Brand Config
-
-The footer on every slide and the handle stamped on CTA slides come from `src/brand.ts`, which reads `.env.local` so your own brand never lands in version control:
-
-```bash
-NEXT_PUBLIC_BRAND_NAME=Your Brand
-NEXT_PUBLIC_BRAND_HANDLE=@yourhandle
-NEXT_PUBLIC_BRAND_TAGLINE=Your one-line tagline.
-NEXT_PUBLIC_BRAND_LOGO=/images/logo.png   # optional
-NEXT_PUBLIC_BRAND_SHOW_FOOTER=1
-NEXT_PUBLIC_BRAND_SHOW_PAGE_NUMBERS=0
-```
-
-These are inlined into the client bundle at build time, so keep secrets out of them. Unset values fall back to neutral placeholders.
-
-## Brand Voices
-
-AI generation ships three voices, named by register rather than by brand: **Short-form** (punchy, general feed), **Professional** (plain and credible, desk audience), and **Builder** (blunt, receipts-first). Pick one next to the Generate button, or pass `--voice builder` to the CLI generator.
-
-Each carries a shared set of craft rules: banned buzzwords and hedges, banned constructions (negative parallelism, rule of three, rhetorical Q&A, false suspense), and a hard rule against inventing statistics.
-
-To write in your own brand voice without committing it, point `SWIPECRAFT_VOICES` at a JSON file:
-
-```bash
-SWIPECRAFT_VOICES=/path/to/voices.json
-```
+Pick a voice next to the Generate button, or pass `--voice=builder` to the CLI. Every voice shares the same craft rules (banned buzzwords and hedges, banned constructions, and a rule against inventing statistics). To use your own voice without committing it, point `SWIPECRAFT_VOICES` at a JSON file:
 
 ```json
 {
@@ -203,146 +146,84 @@ SWIPECRAFT_VOICES=/path/to/voices.json
 }
 ```
 
-Only `handle` and `guide` are read, and only server-side. Picker labels stay fixed so the browser always matches what the server used. A missing or malformed file logs a warning and falls back to the built-in voices.
+Only `handle` and `guide` are read, server-side. A missing or malformed file logs a warning and falls back to the built-in voices.
 
-Footer renders automatically on every slide unless `showFooter: false`.
+## Hosting it for other people
 
----
+- Set `BYOK_ONLY=1`. Otherwise every visitor's AI calls are billed to your keys.
+- Leave `ENABLE_POSTIZ` and `ENABLE_MCP_INBOX` unset. `/api/post` publishes to your own connected social accounts and `/api/inbox` reads a directory on the host. Both return 403 by default.
+- There is no per-user rate limiting. Put the app behind your host's limits or a proxy.
+- With BYOK, visitors' keys pass through your server on the way to the provider, so they are trusting your instance.
 
-## Slide Defaults
+## MCP server
 
-`src/slides.ts` — change these to set defaults that load on every page refresh:
-
-```ts
-export const DEFAULT_FONT: FontId       = "minimal";   // Unbounded
-export const DEFAULT_SURFACE: SurfaceId = "pastel";    // lavender
-export const DEFAULT_ACCENT: AccentId   = "violet";    // accent pop
-export const DEFAULT_PURPOSE: PurposeId = "carousel";
-export const DEFAULT_BG: BgType         = "blobs";     // organic shapes
-export const DEFAULT_FORMAT: FormatId   = "tiktok-9x16";
-```
-
-Override per-slide by adding `fontScale: 0.85` (or any number) to any slide object in the SLIDES array.
-
----
-
-## Platform Safe Zones
-
-Visual debug overlay toggle (Safe Zones button in toolbar). When ON, each slide preview shows:
-
-- 🔴 **Red dashed** = TikTok blocked areas (top header, bottom caption + nav, right action stack)
-- 🟠 **Orange dashed** = Instagram Reels overlay
-- 🟡 **Yellow dashed** = YouTube Shorts overlay
-
-If your text falls inside a red zone → it'll be covered by TikTok UI when posted. Move/shrink it.
-
-Default padding (`320px 220px 680px 220px`) keeps content inside TikTok-safe area at 1.0x font scale. Bigger scales may push text into unsafe zones — toggle Safe Zones to verify.
-
-Safe zone overlay **never bakes into exported PNGs** (filtered out via `data-safezone` attribute).
-
----
-
-## CTA Reveal Slide
-
-Slide type `cta` gets distinct visual treatment automatically:
-
-- **TAP TO FOLLOW** eyebrow text + accent color dot at top
-- Highlighted reveal phrase (use `highlight: "Tool Name"` + `highlightStyle: "italic-box"`)
-- **@handle** rendered at 110px in a bordered, glowing box
-- Radial accent glow background
-
-Example:
-
-```ts
-{
-  type: "cta",
-  text: "It is Hermes Agent.\nBy Nous Research.\n\nFree. Open source.\n\nFollow ↓",
-  highlight: "Hermes Agent",
-  highlightStyle: "italic-box",
-  handle: "@yourhandle",
-}
-```
-
----
+`mcp/swipecraft-mcp.mjs` is a dependency-free MCP server (JSON-RPC over stdio) with two tools: `swipecraft_create_carousel` and `swipecraft_list_pending`. It writes carousels as JSON into the inbox directory. With `ENABLE_MCP_INBOX=1` set for the app, they show up in the sidebar's import list. Register it in your MCP client as a stdio server running `node /path/to/swipecraft/mcp/swipecraft-mcp.mjs`.
 
 ## Scripts
 
 ```bash
-bun dev                       # preview at localhost:3333
-bun dev --port 3334           # second instance for A/B
-bun run new "topic"           # AI-generate 7 slides via Claude API
-bun run img <path>            # copy image to public/images/
-bun run pack <name>           # bundle latest exported PNGs into folder + zip
-bun run build                 # production build
+bun dev                     # dev server (add --port 3333 to pick a port)
+bun run build               # production build
+bun run start               # serve the production build
+bun run new "topic"         # write 7 AI slides into src/slides.ts (Anthropic key required)
+bun run new "topic" --voice=builder
+bun run img <path> [name]   # copy an image into public/images/ with a safe filename
+bun run pack <name>         # bundle per-slide PNG exports from ~/Downloads into a folder and zip
+python3 scripts/make-icons.py   # regenerate PWA icons (needs Pillow; uses a macOS system font)
 ```
 
-### `bun run new` requirements
+`bun run pack` looks in `~/Downloads` for per-slide exports named like `01-hook.png` from the last 30 seconds, moves them into `~/Downloads/<name>/`, zips the folder and reveals it in Finder. It uses `zip` and `open -R`, so it is macOS only. The in-app Export ZIP button does the same job without the script.
 
-- `ANTHROPIC_API_KEY` env var set
-- Uses `claude-sonnet-4-6` model
-- ~$0.01 per generation
+`src/slides.ts` holds the starter carousel and the default font, surface, accent, background and format that a new project loads with. The sample slide copy there is placeholder content.
 
-### `bun run pack` behavior
-
-- Finds PNGs in `~/Downloads/` matching `0X-(hook|body|cta|image|...).png` from the last 30 seconds
-- Handles Chrome duplicate naming `01-hook (2).png` automatically
-- Strips suffix, moves into `~/Downloads/<name>/`
-- Creates `~/Downloads/<name>.zip`
-- Opens Finder window at the zip
-
----
-
-## Project Structure
+## Project structure
 
 ```
 swipecraft/
 ├── src/
 │   ├── app/
-│   │   ├── CarouselApp.tsx       # main render engine — toolbar, slides, export
-│   │   ├── layout.tsx            # Next.js layout + font loading
-│   │   └── page.tsx              # entry point
+│   │   ├── CarouselApp.tsx        # the editor: toolbar, slides, panels, export
+│   │   ├── ServiceWorkerRegistrar.tsx
+│   │   ├── layout.tsx             # root layout and font loading
+│   │   ├── manifest.ts            # PWA web manifest
+│   │   ├── page.tsx
+│   │   └── api/
+│   │       ├── generate/route.ts  # 7-slide generation
+│   │       ├── hooks/route.ts     # A/B hook variants
+│   │       ├── image/route.ts     # gpt-image-1 slide images
+│   │       ├── inbox/route.ts     # MCP inbox (opt-in)
+│   │       └── post/route.ts      # Postiz scheduling (opt-in)
 │   ├── lib/
-│   │   ├── presets.ts            # font/surface/accent/format presets
-│   │   └── types.ts              # SlideData + StylePreset types
-│   ├── brand.ts                  # brand config (handle, tagline, footer toggles)
-│   └── slides.ts                 # SLIDES array + DEFAULTS (edit this for new carousels)
-├── public/
-│   └── images/                   # PNG/JPG/SVG referenced by image slides
-├── scripts/
-│   ├── new-carousel.ts           # AI generator (Claude API)
-│   ├── add-image.ts              # image upload helper
-│   └── pack.ts                   # bundle exported PNGs into folder + zip
-├── package.json
-└── README.md
+│   │   ├── keys.ts                # server-side key resolution, BYOK_ONLY
+│   │   ├── userKeys.ts            # browser-side key storage
+│   │   ├── voices.ts              # built-in voices and prompts
+│   │   ├── voicesServer.ts        # SWIPECRAFT_VOICES override loader
+│   │   ├── presets.ts             # fonts, surfaces, accents, formats
+│   │   └── types.ts
+│   ├── brand.ts                   # footer and handle, read from NEXT_PUBLIC_BRAND_*
+│   └── slides.ts                  # starter carousel and style defaults
+├── mcp/swipecraft-mcp.mjs         # MCP server
+├── scripts/                       # new-carousel, add-image, pack, make-icons
+├── public/                        # icons, service worker, sample images
+├── .env.example
+└── LICENSE
 ```
 
----
+## Status and limits
 
-## Stack
+- No automated tests or linter config. The project is checked with `tsc` and `next build`.
+- Fonts are loaded with `next/font/google`, which downloads them at build time, so the first build needs network access.
+- Analytics in the Stats panel are entered by hand. Nothing is pulled from the platforms.
 
-| Layer | Tech |
-|---|---|
-| Engine | Next.js 15 + React 19 + TypeScript |
-| Render | html-to-image for PNG export, jspdf for PDF |
-| Fonts | Google Fonts (Unbounded, Playfair Display, Inter, Space Grotesk, JetBrains Mono, Oswald, Caveat) |
-| AI gen | Anthropic Claude Sonnet 4.6 via REST API |
-| Runtime | Bun (works with Node too) |
+## Credits
 
----
-
-## Credits & Attribution
-
-Swipecraft is built on the shoulders of open source. With gratitude:
-
-- **Original rendering engine:** [itchernetski/threads-carousel-claude-skill](https://github.com/itchernetski/threads-carousel-claude-skill) by itchernetski (MIT License). The slide-rendering core, preset system, and html-to-image export pipeline originate from this project. Swipecraft extends it with the tabbed editor, click-to-edit panel, carousel library, AI generation API route, safe-zone overlay, per-slide controls, and the Swipecraft visual identity.
-- **AI generate UX inspiration:** [FranciscoMoretti/carousel-generator](https://github.com/FranciscoMoretti/carousel-generator)
-- **Design rules applied:** [pbakaus/impeccable](https://github.com/pbakaus/impeccable)
-- **Illustration style reference:** [helloianneo/ian-xiaohei-illustrations](https://github.com/helloianneo/ian-xiaohei-illustrations)
-
----
+- Original rendering engine: [itchernetski/threads-carousel-claude-skill](https://github.com/itchernetski/threads-carousel-claude-skill) (MIT). The slide-rendering core, preset system and html-to-image export pipeline come from that project.
+- AI generate UX inspiration: [FranciscoMoretti/carousel-generator](https://github.com/FranciscoMoretti/carousel-generator)
+- Design rules: [pbakaus/impeccable](https://github.com/pbakaus/impeccable)
+- Illustration style reference: [helloianneo/ian-xiaohei-illustrations](https://github.com/helloianneo/ian-xiaohei-illustrations)
 
 ## License
 
-MIT, see [`LICENSE`](./LICENSE).
+MIT, see [`LICENSE`](./LICENSE). Swipecraft is a derivative work of threads-carousel-claude-skill by Ilya Chernetskiy, and that copyright notice is kept in `LICENSE` alongside this project's, as MIT requires.
 
-Swipecraft is a derivative work of [threads-carousel-claude-skill](https://github.com/itchernetski/threads-carousel-claude-skill) by Ilya Chernetskiy, which is MIT-licensed. That copyright notice is retained in `LICENSE` alongside this one, as MIT requires. Additions made in Swipecraft are released under the same terms. Fork it, ship it.
+Built by Nitesh Thapa ([@nitesht2](https://github.com/nitesht2)).
